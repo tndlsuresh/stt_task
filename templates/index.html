@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><body>
+<h2>Tamil STT Demo</h2>
+<button id='startBtn'>Start</button>
+<button id='stopBtn'>Stop</button>
+<button id='playBtn'>Play</button>
+<button id='sttBtn'>STT</button><br><br>
+<textarea id='tamilText' rows='10' cols='80'></textarea>
+<script>
+let mediaRecorder,audioChunks=[],audioBlob;
+document.getElementById('startBtn').onclick=async()=>{
+ const s=await navigator.mediaDevices.getUserMedia({audio:true});
+ mediaRecorder=new MediaRecorder(s);
+ mediaRecorder.start();
+ audioChunks=[];
+ mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
+};
+document.getElementById('stopBtn').onclick=()=>{
+ mediaRecorder.stop();
+ mediaRecorder.onstop=()=>{audioBlob=new Blob(audioChunks,{type:'audio/webm'});};
+};
+document.getElementById('playBtn').onclick=()=>{
+ new Audio(URL.createObjectURL(audioBlob)).play();
+};
+document.getElementById('sttBtn').onclick=async()=>{
+ let fd=new FormData();
+ fd.append('audio',audioBlob,'recording.webm');
+ let r=await fetch('/upload_audio',{method:'POST',body:fd});
+ let d=await r.json();
+ document.getElementById('tamilText').value=d.text;
+};
+</script></body></html>
