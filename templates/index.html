@@ -1,32 +1,186 @@
 <!DOCTYPE html>
-<html><body>
+<html>
+<head>
+    <title>Tamil STT Demo</title>
+</head>
+<body>
+
 <h2>Tamil STT Demo</h2>
-<button id='startBtn'>Start</button>
-<button id='stopBtn'>Stop</button>
-<button id='playBtn'>Play</button>
-<button id='sttBtn'>STT</button><br><br>
-<textarea id='tamilText' rows='10' cols='80'></textarea>
+
+<button id="startBtn">Start</button>
+<button id="stopBtn">Stop</button>
+<button id="playBtn">Play</button>
+<button id="sttBtn">STT</button>
+
+<br><br>
+
+<h3>Transcript</h3>
+
+<textarea id="tamilText"
+          rows="20"
+          cols="100"
+          placeholder="Speech converted text will appear here...">
+</textarea>
+
+<br><br>
+
+<button id="summaryBtn">Summarize</button>
+
+<br><br>
+
+<h3>Summary</h3>
+
+<textarea id="summaryText"
+          rows="10"
+          cols="100"
+          placeholder="Summary will appear here...">
+</textarea>
+
+<br><br>
+
+<button id="replyBtn">Reply</button>
+
 <script>
-let mediaRecorder,audioChunks=[],audioBlob;
-document.getElementById('startBtn').onclick=async()=>{
- const s=await navigator.mediaDevices.getUserMedia({audio:true});
- mediaRecorder=new MediaRecorder(s);
- mediaRecorder.start();
- audioChunks=[];
- mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
+
+let mediaRecorder;
+let audioChunks = [];
+let audioBlob;
+
+document.getElementById('startBtn').onclick = async () => {
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true
+    });
+
+    mediaRecorder = new MediaRecorder(stream);
+
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => {
+        audioChunks.push(e.data);
+    };
+
+    mediaRecorder.start();
 };
-document.getElementById('stopBtn').onclick=()=>{
- mediaRecorder.stop();
- mediaRecorder.onstop=()=>{audioBlob=new Blob(audioChunks,{type:'audio/webm'});};
+
+
+document.getElementById('stopBtn').onclick = () => {
+
+    mediaRecorder.stop();
+
+    mediaRecorder.onstop = () => {
+
+        audioBlob = new Blob(
+            audioChunks,
+            {
+                type:'audio/webm'
+            }
+        );
+
+        alert("Recording Stopped");
+    };
 };
-document.getElementById('playBtn').onclick=()=>{
- new Audio(URL.createObjectURL(audioBlob)).play();
+
+
+document.getElementById('playBtn').onclick = () => {
+
+    if(audioBlob){
+        new Audio(
+            URL.createObjectURL(audioBlob)
+        ).play();
+    }
 };
-document.getElementById('sttBtn').onclick=async()=>{
- let fd=new FormData();
- fd.append('audio',audioBlob,'recording.webm');
- let r=await fetch('/upload_audio',{method:'POST',body:fd});
- let d=await r.json();
- document.getElementById('tamilText').value=d.text;
+
+
+document.getElementById('sttBtn').onclick = async () => {
+
+    let fd = new FormData();
+
+    fd.append(
+        'audio',
+        audioBlob,
+        'recording.webm'
+    );
+
+    let response = await fetch(
+        '/upload_audio',
+        {
+            method:'POST',
+            body:fd
+        }
+    );
+
+    let data = await response.json();
+
+    document.getElementById('tamilText').value =
+        data.text;
 };
-</script></body></html>
+
+
+document.getElementById('summaryBtn').onclick = async () => {
+
+    let text =
+        document.getElementById('tamilText').value;
+
+    let fd = new FormData();
+
+    fd.append(
+        'text',
+        text
+    );
+
+    let response = await fetch(
+        '/summarize',
+        {
+            method:'POST',
+            body:fd
+        }
+    );
+
+    let data = await response.json();
+
+    document.getElementById('summaryText').value =
+        data.summary;
+};
+
+
+document.getElementById('replyBtn').onclick = async () => {
+
+    let text =
+        document.getElementById('summaryText').value;
+
+    if(text.trim() === ""){
+        alert("Summary is empty");
+        return;
+    }
+
+    let fd = new FormData();
+
+    fd.append(
+        'text',
+        text
+    );
+
+    let response = await fetch(
+        '/reply',
+        {
+            method:'POST',
+            body:fd
+        }
+    );
+
+    let blob = await response.blob();
+
+    let audioUrl =
+        URL.createObjectURL(blob);
+
+    let audio =
+        new Audio(audioUrl);
+
+    audio.play();
+};
+
+</script>
+
+</body>
+</html>
